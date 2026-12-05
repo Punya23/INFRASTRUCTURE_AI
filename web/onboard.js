@@ -32,7 +32,7 @@
   function build() {
     var style = document.createElement('style');
     style.textContent =
-      '.onb{border:0;padding:0;background:#fff;border-radius:16px;inline-size:min(44rem,calc(100vw - 1.5rem));block-size:min(46rem,calc(100dvh - 1.5rem));box-shadow:0 24px 64px rgba(0,0,0,.3);overflow:hidden}' +
+      '.onb{margin:auto;border:0;padding:0;background:#fff;border-radius:16px;inline-size:min(44rem,calc(100vw - 1.5rem));block-size:min(46rem,calc(100dvh - 1.5rem));box-shadow:0 24px 64px rgba(0,0,0,.3);overflow:hidden}' +
       '.onb::backdrop{background:rgba(9,30,36,.6);backdrop-filter:blur(2px)}' +
       '.onb__frame{display:block;inline-size:100%;block-size:100%;border:0}' +
       '.onb__close{position:absolute;inset-block-start:.6rem;inset-inline-end:.6rem;z-index:1;inline-size:2.25rem;block-size:2.25rem;border:0;border-radius:50%;background:#eef2f3;color:#0f2a30;font:600 1.25rem/1 system-ui,sans-serif;cursor:pointer}' +
