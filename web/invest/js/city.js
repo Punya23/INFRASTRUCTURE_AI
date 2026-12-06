@@ -8,7 +8,8 @@ import { ApiError, api } from './api.js';
 import { CITY_ID, DEFAULT_PRESET, PRESET_IDS } from './config.js';
 import { explain } from './explain.js';
 import { formatCount, formatDelta, formatScore, formatValue, tt } from './format.js';
-import { loadPrefs } from './prefs.js';
+import { loadPrefs, savePrefs } from './prefs.js';
+import { BUDGET_MAX, BUDGET_MIN, PRICE_KINDS, cleanBudget, formatInr, loadPrices, priceOf, withinBudget } from './prices.js';
 import { ASSET_SOURCE, BREAKS, RAMP, cellCentre, createMap } from './map.js';
 import { clear, errorKey, h, onLangChange, renderError, renderSkeleton, setStatus, setStatusKey } from './ui.js';
 
@@ -195,7 +196,7 @@ function boot() {
     head: $('city-head'), headMsg: $('city-head-msg'), presets: $('city-presets'), presetDesc: $('city-preset-desc'),
     map: $('city-map'), mapNote: $('city-map-note'), legend: $('city-legend'), layers: $('city-layers'),
     layerMsg: $('city-layer-msg'), areasMsg: $('city-areas-msg'), best: $('city-best'), bestLoading: $('city-best-loading'),
-    scopes: $('city-scopes'), compare: $('city-compare'), compareMsg: $('city-compare-msg'),
+    budget: $('city-budget'), scopes: $('city-scopes'), compare: $('city-compare'), compareMsg: $('city-compare-msg'),
     license: $('city-license'), busSource: $('city-bus-source'),
     projects: $('city-projects'), projectsMsg: $('city-projects-msg'),
   };
@@ -206,6 +207,7 @@ function boot() {
     id: params.id, preset: params.preset, scope: null,
     city: null, states: null, areas: null, places: new Map(), byId: new Map(), compare: null,
     map: null, fitted: false, busSource: null, projects: null, projectsOnMap: false,
+    prices: null, budget: loadPrefs().budget, kind: loadPrefs().kind, // SIMULATED prices (ADR-0017)
   };
   if (!s.id) return showNotFound();
   syncUrl();
@@ -375,6 +377,16 @@ function boot() {
   }
 
   // ----- Map, legend and best areas -----
+  // The simulated price lines of an area, or null when this city has no price file.
+  const priceLines = (id) => {
+    if (!s.prices) return null;
+    const res = priceOf(s.prices, id, 'res');
+    const com = priceOf(s.prices, id, 'com');
+    if (res == null || com == null) return null;
+    return h('p', { class: 'city-pop__price inv-small' },
+      tt('inv.price.line', { res: formatInr(res), com: formatInr(com) }), ' ', h('span', { class: 'inv-chip' }, tt('inv.price.simulated')));
+  };
+
   const areaPopup = (id) => {
     const f = s.byId.get(id);
     if (!f) return h('p', null, tt('inv.city.area.unknown'));
@@ -382,6 +394,7 @@ function boot() {
     return h('div', { class: 'city-pop inv-stack--tight' },
       h('p', { class: 'city-pop__title' }, placeText(s.places.get(id))),
       h('p', { class: 'city-pop__score' }, h('span', { class: 'inv-num' }, formatScore(p.score)), ' ', tt('inv.city.area.score_suffix')),
+      priceLines(id),
       p.elig ? null : h('p', { class: 'inv-small inv-muted' }, tt('inv.city.area.unranked')),
       reasons(p, 3),
       h('p', { class: 'inv-small' }, p.bus_stops == null ? tt('inv.city.area.bus_none') : tt('inv.city.area.bus', { n: formatCount(p.bus_stops) })));
@@ -438,9 +451,10 @@ function boot() {
   }
 
   function renderBest() {
-    const rows = bestAreas(s.areas, s.places);
+    const budgeted = s.prices && s.budget;
+    const rows = bestAreas(budgeted ? withinBudget(s.areas, s.prices, s.kind, s.budget) : s.areas, s.places);
     if (!rows.length) {
-      el.best.replaceChildren(h('li', { class: 'inv-empty' }, h('p', null, tt('inv.city.best.empty'))));
+      el.best.replaceChildren(h('li', { class: 'inv-empty' }, h('p', null, tt(budgeted ? 'inv.price.none_within' : 'inv.city.best.empty'))));
       return;
     }
     el.best.replaceChildren(...rows.map((f, i) => h('li', { class: 'city-best__item' },
@@ -448,8 +462,32 @@ function boot() {
         h('span', { class: `inv-rank${i === 0 ? ' inv-rank--top' : ''}` }, String(i + 1)),
         h('span', { class: 'city-best__name' }, placeText(s.places.get(f.properties.id))),
         h('span', { class: 'city-best__score inv-num' }, formatScore(f.properties.score)),
+        s.prices ? h('span', { class: 'city-best__price inv-small' }, formatInr(priceOf(s.prices, f.properties.id, s.kind) ?? 0), ' ', tt('inv.price.sim_short')) : null,
         h('span', { class: 'inv-visually-hidden' }, tt('inv.city.best.show'))),
       reasons(f.properties, 2))));
+  }
+
+  // Budget controls, shown only for cities that have a (simulated) price file.
+  function renderBudget() {
+    el.budget.replaceChildren();
+    if (!s.prices) return;
+    const apply = (budget, kind) => {
+      s.budget = cleanBudget(budget);
+      s.kind = kind;
+      savePrefs({ ...loadPrefs(), budget: s.budget, kind });
+      renderBest();
+    };
+    const input = h('input', {
+      id: 'city-budget-input', class: 'city-budget__input', type: 'number', inputmode: 'numeric', min: BUDGET_MIN, max: BUDGET_MAX,
+      step: 500, value: s.budget ?? '', placeholder: tt('inv.start.budget.placeholder'),
+    });
+    const select = h('select', { class: 'city-budget__kind', 'aria-label': tt('inv.start.budget.kind') },
+      PRICE_KINDS.map((k) => h('option', { value: k, selected: s.kind === k }, tt(`inv.price.${k}`))));
+    const update = () => apply(input.value, select.value);
+    input.addEventListener('input', update);
+    select.addEventListener('change', update);
+    el.budget.append(h('label', { for: 'city-budget-input' }, tt('inv.start.budget.label')), input, select,
+      h('p', { class: 'inv-small inv-muted' }, tt('inv.price.disclaimer')));
   }
 
   function showOnMap(feature) {
@@ -480,6 +518,7 @@ function boot() {
       s.areas = collection.features;
       s.byId = new Map(s.areas.map((f) => [f.properties.id, f]));
       s.places = areaPlaces(s.areas);
+      loadPrices(s.id).then((prices) => { s.prices = prices; renderBudget(); renderBest(); }); // no file = no prices
       renderBest();
       renderLegend();
       applyAreasToMap();
@@ -676,7 +715,7 @@ function boot() {
     s.map?.relabel();
     if (s.city) renderHead();
     renderBusSource();
-    if (s.areas) { renderBest(); areasStatus(); }
+    if (s.areas) { renderBudget(); renderBest(); areasStatus(); }
     if (s.compare) renderCompare();
     if (s.projects) renderProjects();
   });

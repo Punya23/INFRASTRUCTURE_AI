@@ -1,0 +1,12 @@
+# SIMULATED sample prices, INR per sq ft. Invented for the demo: NOT market data, NOT circle rates.
+# Real rates need a licensed source and an ADR (ADR-0017 Proposed; ADR-0015 forbids prices until then).
+# Only these cities get a price layer; every other city shows none.
+# Basis for every number: "team judgment, 2026-12-06" (rough order of magnitude for tier-1 metros).
+spread: 0.45        # team judgment, 2026-12-06: price at score 100 = base * (1 + spread); at score 0 = base * (1 - spread)
+jitter: 0.08        # team judgment, 2026-12-06: +-8% per-cell noise (deterministic from the cell id) so neighbours differ
+commercial_ratio_floor: 1.1   # team judgment, 2026-12-06: commercial is at least this multiple of residential
+cities:
+  pune:      {residential: 9500,  commercial: 14000}   # team judgment, 2026-12-06
+  bengaluru: {residential: 11000, commercial: 16500}   # team judgment, 2026-12-06
+  lucknow:   {residential: 5500,  commercial: 8000}    # team judgment, 2026-12-06
+  ahmedabad: {residential: 6000,  commercial: 9500}    # team judgment, 2026-12-06

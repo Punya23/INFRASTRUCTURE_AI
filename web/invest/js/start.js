@@ -6,6 +6,7 @@ import { api } from './api.js';
 import { CITY_ID, DEFAULT_PRESET, PRESET_IDS, STATE_CODE } from './config.js';
 import { tt } from './format.js';
 import { loadPrefs, savePrefs } from './prefs.js';
+import { BUDGET_MAX, BUDGET_MIN, DEFAULT_KIND, PRICE_KINDS, cleanBudget } from './prices.js';
 import { clear, h, onLangChange, renderError, renderSkeleton, setStatus } from './ui.js';
 
 // ---------- Pure logic ----------
@@ -87,7 +88,7 @@ export function destination(a) {
 // From saved prefs (already sanitised by prefs.js). A saved city has no name until it is looked up.
 export function initialAnswers(prefs) {
   const t = prefs.target;
-  const answers = { homeState: prefs.homeState, choice: null, stateCode: null, city: null, preset: prefs.preset };
+  const answers = { homeState: prefs.homeState, choice: null, stateCode: null, city: null, preset: prefs.preset, budget: prefs.budget ?? '', kind: prefs.kind ?? DEFAULT_KIND };
   if (t?.type === 'state') {
     if (t.code === prefs.homeState) answers.choice = 'home';
     else Object.assign(answers, { choice: 'state', stateCode: t.code });
@@ -97,7 +98,7 @@ export function initialAnswers(prefs) {
   return answers;
 }
 
-export const toPrefs = (a) => ({ homeState: a.homeState, target: resolveTarget(a), preset: a.preset });
+export const toPrefs = (a) => ({ homeState: a.homeState, target: resolveTarget(a), preset: a.preset, budget: cleanBudget(a.budget), kind: a.kind });
 
 // ---------- The page ----------
 
@@ -466,6 +467,19 @@ function stepPreset() {
       items: PRESET_IDS.map((id) => ({ value: id, children: tileChildren(tt(`inv.preset.${id}`), tt(`inv.preset.${id}.desc`)) })),
       onPick: (id) => { a.preset = id; model.pendingFocus = `preset-${id}`; render(); },
     }),
+    h('div', { class: 'start-budget inv-stack--tight' },
+      h('label', { for: 'budget-input', class: 'inv-label' }, tt('inv.start.budget.label')),
+      h('p', { id: 'budget-hint', class: 'inv-small inv-muted' }, tt('inv.start.budget.hint')),
+      h('div', { class: 'start-budget__row' },
+        h('input', {
+          id: 'budget-input', class: 'start-input', type: 'number', inputmode: 'numeric', min: BUDGET_MIN, max: BUDGET_MAX,
+          step: 500, value: a.budget, placeholder: tt('inv.start.budget.placeholder'), 'aria-describedby': 'budget-hint',
+          oninput: (event) => { a.budget = event.target.value; },
+        }),
+        h('select', {
+          class: 'start-input', 'aria-label': tt('inv.start.budget.kind'),
+          onchange: (event) => { a.kind = event.target.value; },
+        }, PRICE_KINDS.map((k) => h('option', { value: k, selected: a.kind === k }, tt(`inv.price.${k}`)))))),
     nav({ onNext: finish, nextKey: 'inv.start.finish' }),
   ];
 }

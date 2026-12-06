@@ -78,6 +78,7 @@ cd ml && uv run python -m fields.public_transport.gtfs all  # GTFS feeds: valida
 cd ml && uv run pytest && uv run ruff check .           # checks before every commit
 cd ml && uv run python -m fields.public_transport.upcoming build  # upcoming bus/metro projects from news → web/fixtures/invest/projects.json (fetch needs APIFY_TOKEN; ADR-0016)
 cd ml && uv run python -m pipeline.invest all           # investor flow: cities → facts → export to web/fixtures/invest (also osm, sensitivity)
+cd ml && uv run python -m pipeline.invest.sample_prices  # SIMULATED ₹/sq ft for pune, bengaluru, lucknow, ahmedabad → web/fixtures/prices-sample/ (invented, labelled; ADR-0017)
 ```
 
 Go API and investor pages (repo root):

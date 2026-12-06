@@ -22,6 +22,7 @@ Short records of significant decisions — context, decision, consequences, alte
 | [0014](0014-nhai-geoserver-data.md) | Use NHAI Datalake GeoServer data for analysis; publish aggregates only | Accepted |
 | [0015](0015-investor-onboarding-scores-and-api.md) | Investor onboarding: explainable city and area scores served by a Go API before the database | Proposed |
 | [0016](0016-apify-news-for-upcoming-transport.md) | Apify news scraping for upcoming bus and metro projects, shown on the city map | Proposed |
+| [0017](0017-simulated-area-prices.md) | Simulated per-area prices and a budget filter for four demo cities, labelled as invented | Proposed |
 
 **Statuses:** Proposed → Accepted → Deprecated, or Superseded by ADR-NNNN. Proposed ADRs are the working default until the team reviews them. An accepted decision is never rewritten — a new ADR supersedes it.
 

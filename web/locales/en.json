@@ -425,5 +425,16 @@
   "inv.you.sub": "Ranked for what matters to you: {preset}. Scores are out of 100.",
   "inv.you.open": "Open the {place} list",
   "inv.you.change": "Change my answers",
-  "inv.you.city": "Your city: {name}"
+  "inv.you.city": "Your city: {name}",
+  "inv.price.res": "Residential",
+  "inv.price.com": "Commercial",
+  "inv.price.line": "Approx. ₹/sq ft: residential {res} · commercial {com}",
+  "inv.price.simulated": "Simulated",
+  "inv.price.sim_short": "/sq ft (simulated)",
+  "inv.price.none_within": "No ranked area in this sample is within that budget. Try a higher figure.",
+  "inv.price.disclaimer": "Prices are SIMULATED sample values for a demo, not market data or official circle rates.",
+  "inv.start.budget.label": "Budget per sq ft (optional)",
+  "inv.start.budget.hint": "Used to suggest areas within your budget. Prices are simulated for four demo cities: Pune, Bengaluru, Lucknow, Ahmedabad.",
+  "inv.start.budget.placeholder": "e.g. 8000",
+  "inv.start.budget.kind": "Property type"
 }

@@ -165,3 +165,6 @@ html.embed .sh,
 html.embed .inv-footer,
 html.embed .inv-skip { display: none; }
 html.embed .inv-section { padding-block: var(--space-3); }
+
+.start-budget { margin-block-start: 1.25rem; }
+.start-budget__row { display: flex; gap: .5rem; }

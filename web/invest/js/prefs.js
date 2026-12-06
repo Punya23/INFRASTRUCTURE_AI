@@ -3,6 +3,7 @@
 // hold anything. The address bar stays the source of truth on later pages.
 
 import { CITY_ID, DEFAULT_PRESET, PRESET_IDS, STATE_CODE } from './config.js';
+import { DEFAULT_KIND, PRICE_KINDS, cleanBudget } from './prices.js';
 
 const KEY = 'invest.prefs';
 
@@ -20,6 +21,8 @@ function sanitize(raw) {
     homeState: isStateCode(p.homeState) ? p.homeState : null,
     target,
     preset: PRESET_IDS.includes(p.preset) ? p.preset : DEFAULT_PRESET,
+    budget: cleanBudget(p.budget), // simulated-price budget, INR per sq ft; optional
+    kind: PRICE_KINDS.includes(p.kind) ? p.kind : DEFAULT_KIND,
   };
 }
 

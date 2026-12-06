@@ -95,14 +95,16 @@ test('destination: state and city pages with the preset; anything malformed is n
 
 test('initialAnswers and toPrefs round-trip what was saved', () => {
   assert.deepEqual(initialAnswers({ homeState: 'MH', target: { type: 'state', code: 'MH' }, preset: 'highway' }),
-    { homeState: 'MH', choice: 'home', stateCode: null, city: null, preset: 'highway' });
+    { homeState: 'MH', choice: 'home', stateCode: null, city: null, preset: 'highway', budget: '', kind: 'res' });
   assert.deepEqual(initialAnswers({ homeState: 'MH', target: { type: 'state', code: 'KA' }, preset: 'balanced' }),
-    { homeState: 'MH', choice: 'state', stateCode: 'KA', city: null, preset: 'balanced' });
+    { homeState: 'MH', choice: 'state', stateCode: 'KA', city: null, preset: 'balanced', budget: '', kind: 'res' });
   assert.deepEqual(initialAnswers({ homeState: null, target: { type: 'city', id: 'pune' }, preset: 'growth' }),
-    { homeState: null, choice: 'city', stateCode: null, city: { id: 'pune', name: null, state: null }, preset: 'growth' });
+    { homeState: null, choice: 'city', stateCode: null, city: { id: 'pune', name: null, state: null }, preset: 'growth', budget: '', kind: 'res' });
   assert.deepEqual(initialAnswers({ homeState: null, target: null, preset: 'balanced' }),
-    { homeState: null, choice: null, stateCode: null, city: null, preset: 'balanced' });
+    { homeState: null, choice: null, stateCode: null, city: null, preset: 'balanced', budget: '', kind: 'res' });
 
   const answers = initialAnswers({ homeState: 'MH', target: { type: 'city', id: 'pune' }, preset: 'commuter' });
-  assert.deepEqual(toPrefs(answers), { homeState: 'MH', target: { type: 'city', id: 'pune' }, preset: 'commuter' });
+  assert.deepEqual(toPrefs(answers), { homeState: 'MH', target: { type: 'city', id: 'pune' }, preset: 'commuter', budget: null, kind: 'res' });
+  assert.equal(toPrefs({ ...answers, budget: '7500', kind: 'com' }).budget, 7500);
+  assert.equal(toPrefs({ ...answers, budget: 'abc' }).budget, null);
 });

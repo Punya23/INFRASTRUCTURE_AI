@@ -226,3 +226,10 @@
 .city-how details { padding: var(--space-2) var(--space-3); border: 1px solid var(--border-subtle); border-radius: var(--radius-card); background: var(--surface); }
 .city-how summary { padding-block: 0.625rem; font-weight: 600; cursor: pointer; }
 .city-how details[open] summary { margin-block-end: var(--space-2); }
+
+/* SIMULATED prices (ADR-0017): budget controls and the per-area price line. */
+.city-budget { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-block: .75rem; }
+.city-budget p { flex-basis: 100%; margin: 0; }
+.city-budget__input, .city-budget__kind { padding: .4rem .5rem; border: 1px solid var(--border-control); border-radius: 8px; background: var(--surface); color: var(--text-primary); font: inherit; }
+.city-budget__input { inline-size: 9rem; }
+.city-best__price { margin-inline-start: auto; color: var(--text-secondary); white-space: nowrap; }
