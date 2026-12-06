@@ -23,7 +23,17 @@
     Object.keys(attrs).forEach(function (k) { el.setAttribute(k, attrs[k]); });
     document.head.appendChild(el);
   }
+  // The header CSS is added by this script, so the header is hidden until it has loaded (or failed):
+  // otherwise the unstyled logo flashes at full size for a moment on every page.
+  var hide = document.createElement('style');
+  hide.textContent = '.sh{visibility:hidden}';
+  document.head.appendChild(hide);
   head('link', { rel: 'stylesheet', href: base + 'site-header.css' });
+  var headerCss = document.head.lastChild;
+  function reveal() { hide.remove(); }
+  headerCss.addEventListener('load', reveal);
+  headerCss.addEventListener('error', reveal);
+  setTimeout(reveal, 1500); // never leave the header hidden
   head('link', { rel: 'stylesheet', href: base + 'dark-mode.css' });
   if (!document.querySelector('link[href*="family=Inter"]')) {
     head('link', { rel: 'stylesheet', href: 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap' });
@@ -89,7 +99,7 @@
   header.innerHTML =
     '<div class="sh__inner">' +
       '<a class="sh__brand" href="' + base + 'index.html" aria-label="INFRA-AI home">' +
-        '<svg viewBox="0 0 48 48" fill="none" aria-hidden="true"><rect width="48" height="48" rx="8" fill="#0E5A66"/>' +
+        '<svg width="32" height="32" viewBox="0 0 48 48" fill="none" aria-hidden="true"><rect width="48" height="48" rx="8" fill="#0E5A66"/>' +
         '<circle cx="24" cy="24" r="16" stroke="#E08A1E" stroke-width="2" stroke-dasharray="3 2"/>' +
         '<path d="M24 10V38M10 24H38" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>' +
         '<path d="M14 14L34 34M34 14L14 34" stroke="#fff" stroke-width="1.75" stroke-linecap="round" opacity=".8"/>' +
