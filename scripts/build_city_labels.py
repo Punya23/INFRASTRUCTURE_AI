@@ -21,10 +21,27 @@ LANGS = "hi|mr|bn|gu|ta|te|kn|ml|pa|or|ur|as|ne|sa"  # the Indian languages the 
 BATCH = 50
 
 
+def qid_by_title(city):
+    """Fallback when the Wikipedia article exposes no coordinates (e.g. Nagpur): take the exact-title article,
+    then check the coordinates (P625) on its Wikidata item are within the same 30 km."""
+    for title in (city["name"], f"{city['name']}, {city['state']}"):
+        pg = wiki.api("en.wikipedia.org", action="query", titles=title, redirects=1, prop="pageprops")["query"]["pages"][0]
+        props = pg.get("pageprops", {})
+        qid = props.get("wikibase_item")
+        if pg.get("missing") or "disambiguation" in props or not qid:
+            continue
+        claims = wiki.api("www.wikidata.org", action="wbgetentities", ids=qid, props="claims")["entities"][qid].get("claims", {})
+        for c in claims.get("P625", []):
+            v = c["mainsnak"].get("datavalue", {}).get("value", {})
+            if "latitude" in v and wiki.km(city["lat"], city["lon"], v["latitude"], v["longitude"]) <= wiki.TITLE_KM:
+                return qid
+    return None
+
+
 def qid_of(city):
     page = wiki.find_page(city) or wiki.find_page_by_title(city)
     if not page:
-        return city["id"], None
+        return city["id"], qid_by_title(city)
     pages = wiki.api("en.wikipedia.org", action="query", pageids=page[0], prop="pageprops", ppprop="wikibase_item")["query"]["pages"]
     return city["id"], pages[0].get("pageprops", {}).get("wikibase_item")
 
