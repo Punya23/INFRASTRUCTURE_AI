@@ -1396,16 +1396,35 @@
 
     // Hero search: resolve the typed text to a city through the same API the header search uses.
     const goToMap = () => document.getElementById('map-section').scrollIntoView({ behavior: 'smooth' });
+    // Names in Indian scripts (scripts/build_city_labels.py, Wikidata CC0), so spoken or typed "पुणे" finds Pune.
+    // Loaded on the first non-Latin query; if it cannot load, the English API search below still runs.
+    let nativeNames;
+    const squash = (t) => t.normalize('NFC').replace(/[\s\u200b-\u200d]/g, '').toLowerCase();
+    async function matchNative(q) {
+      nativeNames ??= getJSON('fixtures/city-labels.json').catch((err) => { console.warn('[labels]', err.message); return {}; });
+      const names = await nativeNames, key = squash(q), pop = new Map(cityRows.map((c) => [c.id, c.pop]));
+      let best = null;
+      for (const [id, list] of Object.entries(names)) {
+        for (const raw of list) {
+          const n = squash(raw);
+          // whole name beats a prefix, which beats "the phrase contains the name" ("पुणे शहर"); 1-2 letter names never match loosely
+          const score = n === key ? 3 : key.startsWith(n) && n.length >= 3 ? 2 : n.startsWith(key) && key.length >= 3 ? 1 : 0;
+          if (score && (!best || score > best.score || (score === best.score && (pop.get(id) ?? 0) > (pop.get(best.id) ?? 0)))) best = { id, score };
+        }
+      }
+      return best && cityRows.find((c) => c.id === best.id) ? { id: best.id, name: cityRows.find((c) => c.id === best.id).name } : null;
+    }
     async function exploreQuery(raw) {
       const q = raw.split(/[,(]/)[0].trim(); // "Pune, Maharashtra" -> "Pune"
       if (q.length < 2) { searchMsg.textContent = 'Type at least 2 letters of a city name.'; return; }
       searchMsg.textContent = 'Searching…';
       try {
-        const { cities } = await getJSON(`${API_BASE}/v1/cities?q=${encodeURIComponent(q)}&limit=1`);
-        if (!cities.length) { searchMsg.textContent = `No city matches "${q}". Try another spelling.`; return; }
+        let hit = /[^\x00-\x7f]/.test(q) ? await matchNative(q) : null;
+        if (!hit) hit = (await getJSON(`${API_BASE}/v1/cities?q=${encodeURIComponent(q)}&limit=1`)).cities[0];
+        if (!hit) { searchMsg.textContent = `No city matches "${q}". Try another spelling.`; return; }
         searchMsg.textContent = '';
-        searchInput.value = cities[0].name;
-        loadPlace(cities[0].id);
+        searchInput.value = hit.name;
+        loadPlace(hit.id);
         goToMap();
       } catch (err) {
         console.error('[search]', err);
