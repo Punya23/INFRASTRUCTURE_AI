@@ -470,6 +470,9 @@
     .city-state-badge, .city-sites-badge { z-index: 1; }
     .city-credits { margin-top: var(--space-md); color: var(--on-surface-variant); }
     .city-credits a { color: inherit; text-decoration: underline; }
+    .city-credits summary { cursor: pointer; }
+    .city-credits ul { columns: 18rem; column-gap: var(--space-lg); margin: var(--space-sm) 0 0; padding: 0; font-size: .75rem; }
+    .city-credits li { break-inside: avoid; padding: .125rem 0; }
     .city-state-badge {
       position: absolute; top: var(--space-sm); left: var(--space-sm);
       padding: 0.25rem 0.625rem; border-radius: var(--radius);
@@ -796,7 +799,10 @@
           <div class="city-rail" id="city-rail" tabindex="0" aria-label="Cities, scroll sideways"></div>
           <button class="rail-btn" type="button" id="rail-next" aria-label="Next cities"><span class="material-symbols-outlined">chevron_right</span></button>
         </div>
-        <p class="city-credits text-body-sm">Photos via Wikimedia Commons — Pune: <a href="https://commons.wikimedia.org/wiki/File:Shaniwar_wada_(pune).jpg" rel="noopener">Samrudhi shelagaonkar</a>, CC BY-SA 4.0 · Bengaluru: <a href="https://commons.wikimedia.org/wiki/File:Vidhana_Soudha,_Bengaluru_3.jpg" rel="noopener">Quantumtunneling</a>, CC BY-SA 4.0 · Lucknow: <a href="https://commons.wikimedia.org/wiki/File:Rumi_Darwaza,_Lucknow.jpg" rel="noopener">Sapna2020</a>, CC BY-SA 4.0 · Ahmedabad: <a href="https://commons.wikimedia.org/wiki/File:Sabarmati_riverfront_and_Atal_Pedestrian_Bridge_01.jpg" rel="noopener">Pravega</a>, CC0.</p>
+        <details class="city-credits text-body-sm" id="city-credits" hidden>
+          <summary id="city-credits-sum">Photo credits</summary>
+          <ul id="city-credits-list"></ul>
+        </details>
       </div>
     </section>
 
@@ -1133,12 +1139,10 @@
     });
 
     // --- City rail + all-cities map: one flat fixture (scripts/build_city_index.py), balanced preset ---
-    // Only four cities have licensed photos (credited under the rail); the rest get a generated tile, never a borrowed image.
-    const PHOTOS = {
-      pune: 'Shaniwar Wada fort gateway in Pune', bengaluru: 'Vidhana Soudha, the state legislature building in Bengaluru',
-      lucknow: 'Rumi Darwaza gateway in Lucknow', ahmedabad: 'Sabarmati riverfront and Atal Pedestrian Bridge in Ahmedabad',
-    };
-    const RAIL_LIMIT = 24; // photo cities first, then the top scorers; everything else is under "See all"
+    // Photos come from img/cities/credits.json (scripts/fetch_city_photos.py: freely licensed Wikimedia Commons
+    // images with author and licence). A city without an entry gets a generated tile, never a borrowed image.
+    let PHOTOS = {};
+    const RAIL_LIMIT = 24; // the top scorers; everything else is under "See all"
     const SKYLINE = 'M0 100V70h8V50h10v20h6V38h12v32h8V58h10v12h6V30h10v40h8V55h12v15h6V44h10v26h8V62h12v8h8V48h10v22h6V36h12v34h8V60h10v10h6V52h12v18h8V42h10v28h8V64h10v6h6V56h12v14V100z';
     const hueOf = (name) => [...name].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) % 360, 7);
     const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -1148,7 +1152,7 @@
     function cityArt(c) {
       if (PHOTOS[c.id]) {
         const img = mk('img', 'city-photo');
-        Object.assign(img, { src: `img/cities/${c.id}.jpg`, alt: PHOTOS[c.id], loading: 'lazy' });
+        Object.assign(img, { src: `img/cities/${c.id}.jpg`, alt: PHOTOS[c.id].alt, loading: 'lazy' });
         return img;
       }
       const art = mk('div', 'city-art');
@@ -1298,18 +1302,32 @@
 
     (async function initCityRail() {
       try {
-        const idx = await getJSON('fixtures/city-index.json');
+        const [idx, credits] = await Promise.all([
+          getJSON('fixtures/city-index.json'),
+          getJSON('img/cities/credits.json').catch((err) => { console.warn('[photos] no credits file; using tiles', err.message); return {}; }),
+        ]);
+        PHOTOS = credits;
         cityRows = idx.cities;
         $('cities-title').textContent = `All ${cityRows.length} cities`;
         $('see-all-label').textContent = `See all ${cityRows.length} cities`;
-        const photo = cityRows.filter((c) => PHOTOS[c.id]);
-        const rest = cityRows.filter((c) => !PHOTOS[c.id]).slice(0, RAIL_LIMIT - photo.length);
+        const shown = cityRows.slice(0, RAIL_LIMIT);
         const end = mk('button', 'city-card see-all');
         end.type = 'button';
         end.append(mk('span', 'material-symbols-outlined', 'map'), mk('h3', 'text-headline-md', `See all ${cityRows.length} cities`), mk('p', 'text-body-sm', 'Pin any city on the map'));
         end.addEventListener('click', openCities);
-        railEl.replaceChildren(...[...photo, ...rest].map(cityCard), end);
+        railEl.replaceChildren(...shown.map(cityCard), end);
         updateRailButtons();
+        const credited = cityRows.filter((c) => PHOTOS[c.id]);
+        if (credited.length) {
+          $('city-credits-sum').textContent = `Photo credits (${credited.length} cities, Wikimedia Commons)`;
+          $('city-credits-list').replaceChildren(...credited.map((c) => {
+            const k = PHOTOS[c.id], li = mk('li'), a = mk('a', '', k.author);
+            if (/^https:\/\/commons\.wikimedia\.org\//.test(k.page)) { a.href = k.page; a.rel = 'noopener'; }
+            li.append(`${c.name}: `, a, ` · ${k.license}`);
+            return li;
+          }));
+          $('city-credits').hidden = false;
+        }
       } catch (err) {
         console.error('[city rail]', err);
         railEl.replaceChildren(mk('p', 'text-body-md', 'Cities could not load. Reload to try again.'));
