@@ -616,15 +616,6 @@
   }
 
   // =========================================================================
-  // VOICE UNSUPPORTED MESSAGE
-  // =========================================================================
-  function getVoiceUnsupportedMessage() {
-    var key = 'voiceUnsupported';
-    var msg = t(key);
-    return msg || "Voice input isn't available in this language yet. You can type instead.";
-  }
-
-  // =========================================================================
   // INITIALIZATION
   // =========================================================================
   function init() {
@@ -663,7 +654,6 @@
     getInternationalLanguages: getInternationalLanguages,
     getSpeechLocale:        getSpeechLocale,
     isSpeechSupported:      isSpeechSupported,
-    getVoiceUnsupportedMessage: getVoiceUnsupportedMessage,
     applyTranslations:      applyTranslations,
     loadTranslation:        loadTranslation
   };
